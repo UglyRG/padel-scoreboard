@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Padel • Court control</title>
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/app.js"></script>
+<main>
+<header><h1><span>◩</span> Padel</h1><small id="status">Connecting…</small></header>
+<section class="board">
+<div class="between"><strong id="stage">Court display</strong><small>{{ "PANEL PREVIEW" if panel_limit else "SIMULATOR" }}</small></div>
+<canvas id="matrix" width="64" height="32" aria-label="64 by 32 simulated LED panel"></canvas>
+<div id="summary" aria-live="polite"></div>
+<div id="sets"></div>
+</section>
+<p id="error" role="alert"></p>
+<form id="login" hidden>
+<h2>Operator sign in</h2>
+<label>Local passphrase<input type="password" id="password" required autocomplete="current-password"></label>
+<button>Sign in</button>
+</form>
+<div id="controls" hidden>
+<div id="live" hidden>
+<div class="pair"><button id="blue">+ Point Blue</button><button id="orange">+ Point Orange</button></div>
+<button id="undo" class="light">↶ Undo last point</button>
+<section id="rules">
+<label>Tie-break this set<select id="threshold"><option value="7">At 7–7</option><option value="6">At 6–6</option></select></label>
+</section>
+</div>
+<details id="setup">
+<summary>New match</summary>
+<form id="new">
+<label>First serve<select id="server" required><option value="">Choose team</option><option value="0">Blue</option><option value="1">Orange</option></select></label>
+<label>Format<select id="format"><option value="3">Best of three</option><option value="1">Single set</option></select></label>
+<label>Deuce<select id="deuce"><option value="ad">Advantage</option><option value="gold">Golden point</option></select></label>
+<label>Tie-break<select id="defaultAt"><option value="7">At 7–7</option><option value="6">At 6–6</option></select></label>
+<button>Start match</button>
+</form>
+</details>
+<section><label>Brightness <output id="percent"></output><input id="brightness" type="range" min="1" max="100"></label>{% if panel_limit %}<small>Panel output capped at {{ panel_limit }}% during testing.</small>{% endif %}</section>
+<button id="logout" class="light">Sign out</button>
+</div>
+</main>
+</html>

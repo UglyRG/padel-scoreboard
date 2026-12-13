@@ -1,0 +1,30 @@
+*{box-sizing:border-box}
+body{margin:0;background:#eff3ef;color:#14352c;font:16px/1.35 system-ui,sans-serif}
+main{width:min(100%,480px);margin:auto;padding:16px 16px 42px}
+header,.between,label,.pair{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin:4px 0 16px}
+h1,h2{margin:0;font-size:23px;letter-spacing:-.7px}
+h1 span{display:inline-block;color:#24825a;transform:rotate(-12deg)}
+small{font-size:12px;letter-spacing:.6px;font-weight:650}
+section,details,#login{border-radius:18px;background:white;padding:16px;margin:12px 0;box-shadow:0 2px 6px #102e2510}
+.board{background:#10231f;color:#fff;text-align:center;padding:14px 18px;font-variant-numeric:tabular-nums}
+.board small,#sets{color:#bbd4c9}
+canvas{display:block;width:100%;margin:12px auto;image-rendering:pixelated;background:black;border-radius:6px}
+#sets:not(:empty){margin-top:5px}
+button,input,select{font:inherit;min-width:0}
+button,summary,select{cursor:pointer}
+button{border:none;background:#155b45;color:white;padding:15px 4px;font-weight:700;width:100%;border-radius:13px;touch-action:manipulation}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.5;cursor:default}
+.pair button{min-height:74px;font-size:clamp(16px,4.8vw,21px)}
+#blue{background:#145fd5}
+#orange{background:#ff953f;color:#341700}
+.light{background:#e2eae4;color:#23483c}
+#undo,form button{margin-top:10px}
+label,summary{font-weight:600}
+select,input{font-weight:450;padding:9px;border-radius:9px;background:#f4f7f5;border:1px solid #d5dfd9;color:inherit;width:55%;accent-color:#196647}
+form label{margin:12px 0}
+#login label{display:block}
+#password{width:100%;margin-top:6px}
+#error{color:#9e2727;font-weight:600}
+#error:empty{display:none}
