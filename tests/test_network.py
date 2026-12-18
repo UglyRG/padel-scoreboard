@@ -81,6 +81,35 @@ class NetworkTests(unittest.TestCase):
         self.assertFalse(self.lease.exists())
         self.dhcp.assert_not_called()
 
+    def test_prolonged_home_loss_and_new_lease(self):
+        self.observe.return_value = HOME, IP
+        self.selector.tick()
+        self.observe.return_value = None, None
+        for elapsed in (1, 5, 15, 16, 120):
+            self.clock.return_value = 100 + elapsed
+            self.selector.tick()
+            self.assertFalse(self.lease.exists())
+        self.assertEqual([call.args for call in self.up.call_args_list], [(HOME,)] * 3)
+        self.observe.return_value = HOME, IPv4Interface("192.168.1.23/24")
+        self.selector.tick()
+        self.assertEqual(address(self.lease), "192.168.1.23")
+        self.dhcp.assert_not_called()
+
+    def test_court_does_not_publish_wrong_subnet_or_enable_forwarding(self):
+        self.selector.mode = "court"
+        self.observe.return_value = net.AP, IP
+        self.selector.tick()
+        self.dhcp.assert_not_called()
+        self.assertFalse(self.lease.exists())
+        self.observe.return_value = net.AP, net.COURT
+        self.selector.tick()
+        self.assertEqual(address(self.lease), "10.42.0.1")
+        self.forward.side_effect = ValueError()
+        with self.assertRaises(ValueError):
+            self.selector.tick()
+        self.dhcp.assert_called_with("stop")
+        self.assertFalse(self.lease.exists())
+
     def test_deadline_and_late_home(self):
         self.observe.side_effect = ValueError()
         with self.assertRaises(ValueError):
@@ -286,9 +315,18 @@ class ListenerTests(unittest.TestCase):
         match = json.loads(body)
         host = None
         wait_for(False)
+        # A local input can continue through the serialized owner with HTTP down.
+        owner.submit("point", dict(team=0, revision=match["revision"],
+                                   match_id=match["match_id"], event_id="b"*32))
         host = "127.0.0.1"
         wait_for(True)
         resumed = json.loads(request("state", **auth)[2])
-        for key in ("match_id", "revision", "token"):
+        for key in ("match_id", "token"):
             self.assertEqual(resumed[key], match[key])
+        self.assertEqual(resumed["revision"], match["revision"] + 1)
+        self.assertEqual(resumed["match"]["labels"], ["15", "0"])
+        status, _, body = request("undo", dict(revision=resumed["revision"],
+            match_id=resumed["match_id"], event_id="c"*32), **auth)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body)["match"]["labels"], ["0", "0"])
         self.assertIsNone(json.loads(request("state")[2])["token"])

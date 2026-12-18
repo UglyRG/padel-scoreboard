@@ -52,6 +52,28 @@ with TemporaryDirectory() as tmp:
     await b.getByText(/15–0 points/).waitFor({timeout:2000});
     await b.selectOption("#threshold","6");
     await a.waitForFunction(()=>document.querySelector("#threshold").value==="6");
+    await a.context().setOffline(true);
+    await a.getByText("Disconnected", {exact:true}).waitFor();
+    for (const id of ["blue","orange","undo"]) assert(await a.isDisabled("#"+id));
+    await a.context().setOffline(false);
+    await a.waitForFunction(()=>!document.querySelector("#undo").disabled);
+    assert.match(await a.innerText("#summary"), /15–0 points/);
+    // Drop the first reply after the server commits. Retrying must score once.
+    let attempts=0;
+    await a.route("**/api/point", async route=>{
+      if(++attempts===1){
+        const reply=await route.fetch();
+        assert.equal(reply.status(),200);
+        await route.abort();
+      } else await route.continue();
+    });
+    await a.click("#orange");
+    await a.getByText(/15–15 points/).waitFor();
+    assert.equal(attempts,2);
+    await a.unroute("**/api/point");
+    await a.click("#undo");
+    await a.getByText(/15–0 points/).waitFor();
+    console.log("Reconnect, offline control lock, lost reply, single point and undo passed.");
     await a.click("#undo");
     await b.getByText(/0–0 points/).waitFor({timeout:2000});
     for(const page of [a,b]){

@@ -108,9 +108,50 @@ These are proposed Pi commands for separately approved supervised trials. Keep t
 - Repeat with a fresh timer. Join PADEL-SCORE, choose to stay connected without internet, open http://10.42.0.1:8080 and verify SSH host identity before connecting at the court IP. Cancel with `sudo systemctl stop padel-restore.timer` only after successful recovery proof and verified AP access. For manual return, run `sudo systemctl start padel-restore.service`, reconnect at home and restart the selector as above. Make deliberate switches between points only. Never expose these commands via HTTP.
 - For rollback leave the selector disabled, stop the timer and invoke restore. Verify the home lease, SSH, DHCP shutdown and inactive court profile. Remove only newly staged files and profile under separate change approval. Preserve backups and earlier releases.
 
+## Print the court labels
+
+The Mac generates an A4 sheet with a large pair (70 × 85 mm per label) and a compact pair (50 × 65 mm). Choose one pair for the enclosure. The first code contains the Wi-Fi password. Keep the PDF, spare labels and print queue private. The second contains only the local scoreboard URL. Neither contains the operator login.
+
+On a new Mac, create a separate environment for printing. These packages stay off the Pi.
+
+```sh
+.venv/bin/python -m venv .local/labelenv
+.local/labelenv/bin/python -m pip install --only-binary=:all: reportlab==5.1.3 zxing-cpp==3.2.2 pypdfium2==5.15.2
+```
+
+From the project directory, run the following in a private Terminal. Enter the current hotspot password twice at the hidden prompts. The tool renders the PDF in memory and checks both codes at 150 and 300 dpi before replacing the private file. The check confirms the encoded text matches the input. Joining with the phone confirms the password works.
+
+```sh
+.local/labelenv/bin/python deploy/labels.py && open .local/labels/court-labels.pdf
+```
+
+Print at actual size. Measure the 50 mm line before cutting. Scan **1 Join Wi-Fi**, accept the no-internet connection and scan **2 Open scoreboard** when the web app is running. The app must be started separately until automatic application startup is installed. If the camera offers a saved connection, record that fact. A remembered password can mask an incorrect printed password. Retest both codes on the finished enclosure.
+
+## Single-phone resilience test
+
+The first fallback rehearsal on 18 December used a temporary missing trusted profile name for the selector alone. The Pi remained in home range. The installed selector started the real hotspot and DHCP became active 34.50 seconds after selector launch. The operator was interrupted before joining. The timer restored home, the original selector restarted and no temporary override remained. This measures service activation in a running system. Off-site startup, phone lease time and authenticated page time require separate observations.
+
+On the repeat, DHCP became active after 33.67 seconds. The owner confirmed that both printed scans worked and the same tab recovered the score after Wi-Fi returned. The logs recorded one station connection, one disconnection and one DHCP acknowledgement. Count this as operator-observed browser recovery. A separate radio reassociation was not established. The timer restored home, the normal selector resumed, both trial ports closed and no temporary match or override remained.
+
+Sign in and start a disposable match. Score Blue once (15–0). Switch phone Wi-Fi off for ten seconds and return to the open tab. Expect **Disconnected** and disabled controls. Rejoin PADEL-SCORE, return to that tab and confirm 15–0 without starting another match. Score Orange once (15–15) and undo (15–0). Record any sign-in, reload, duplicate point or manual recovery needed. Repeat with the remotes later so the match can advance while the phone is away.
+
+## Cold-boot measurements
+
+Use the local console with the owner present and the approved test setup. Leave saved networks unchanged. A timer that forces a home return would interrupt an off-site match. Verify it is inactive. With a separate stopwatch, record power-on, first visible beacon, phone address acquisition and first authenticated page. Identify the assigned IP in phone Wi-Fi settings. Use the monotonic timestamps below to separate OS startup from network startup. Record the 30-second budget from the first usable device observation separately from the service start time. If the observation time is unavailable, report only measured intervals.
+
+```sh
+systemctl show NetworkManager.service padel-network.service padel-dhcp.service -p Id -p ActiveEnterTimestampMonotonic -p ActiveState -p NRestarts
+systemctl is-active padel-restore.timer
+cat /run/padel-network/mode
+ip -4 route show default
+cat /proc/sys/net/ipv4/ip_forward /proc/sys/net/ipv6/conf/all/forwarding
+```
+
+Away, expect court mode, active DHCP, no default route and both forwarding flags zero. At home without upstream internet, expect home mode and inactive court DHCP. Restore internet without changing the Wi-Fi profile and verify the mode stays fixed. If the trusted network reappears during court play, verify the hotspot stays up. On a subsequent home boot, verify home SSH and the same match if using persistent storage. Keep trial credentials, device IDs and raw logs private.
+
 ## Exit checks
 
-After independent approval for boot selection, measure cold boots at home without internet, away and back home. Record power-on, manager-ready, deadline, beacon, phone lease and first authenticated page. Target 45 seconds from manager readiness away, reporting OS startup separately. Test the printed codes, two browser sessions, concurrent reads, rejected writes, phone disconnect and return, failed DHCP, address changes, home loss and delayed home return. Check state and undo across restart. Confirm no WAN route or unintended listener. Repeat with both remotes in Phase 5.
+After independent approval for boot selection, measure cold boots at home without internet, away and back home. Record power-on, manager-ready, deadline, beacon, phone lease and first authenticated page. Target 45 seconds from manager readiness away, reporting OS startup separately. Use one operator phone to scan both printed codes, sign in and score. Disconnect it from Wi-Fi, rejoin and verify the same match, current score and undo history. Verify rejected unauthorized writes, failed DHCP, address changes, home loss and delayed home return. Check state and undo across restart. Confirm no WAN route or unintended listener. Repeat with both remotes in Phase 5.
 
 References for staging include the [nmcli manual](https://networkmanager.pages.freedesktop.org/NetworkManager/NetworkManager/nmcli.html) and [dnsmasq options](https://thekelleys.org.uk/dnsmasq/docs/dnsmasq-man.html).
 

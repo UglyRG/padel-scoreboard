@@ -18,7 +18,13 @@ Home recovery succeeded in all nine supervised switches. The court profile uses 
 
 **Automatic Wi-Fi selection passed a supervised reboot at home.** SSH reconnected at the reserved address, the selector published the home address and hotspot DHCP stayed off. The Pi gives the trusted home network 30 seconds from the first usable Wi-Fi observation to obtain a private IPv4 address. Otherwise it attempts to start PADEL-SCORE. Once selected, the mode stays fixed until reboot or an explicit operator switch. The web app and LED worker still require separate startup.
 
-The [network guide](docs/network.md) covers setup, radio checks and rollback. Cold-boot tests, printed QR codes, phone reconnection and synchronized browser control on the hotspot, Bluetooth coexistence and court range remain open.
+**One-phone trial.** The owner confirmed that the printed codes joined PADEL-SCORE and opened the page, and that the score returned in the same tab after Wi-Fi came back. A second phone is optional. The Pi recorded one station connection and one lease acknowledgement, so a second association was not independently confirmed.
+
+The [network guide](docs/network.md) covers setup, radio checks and rollback. Two home rehearsals simulated a missing trusted profile. The real hotspot started and DHCP became active after 34.5 and 33.7 seconds from selector launch. Both trials returned to home automatically. Off-site and internet-isolated home cold boots, physical network loss during play, Bluetooth coexistence and final enclosure tests remain open.
+
+**Mac resilience tests passed.** Chrome locked scoring while offline and reconnected with the score intact. A retry after a dropped response counted the point once. A separate loopback test accepted a local point with the HTTP listener closed, then showed it and allowed undo after reconnecting.
+
+For private Wi-Fi and scoreboard QR labels, see [Print the court labels](docs/network.md#print-the-court-labels). The Mac tool generates two sizes on A4 and checks that each code decodes before saving. Keep the sheet private.
 
 ## Try it without hardware
 
