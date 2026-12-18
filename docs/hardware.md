@@ -8,7 +8,7 @@ Check the panel revision, connector orientation, common ground and supply polari
 
 ## Data flow
 
-1. Flask and Waitress serve the browser interface on loopback. Viewing is read-only until login. Keep control traffic private because local HTTP is unencrypted.
+1. Flask and Waitress serve the browser interface on loopback by default. The [Wi-Fi option](network.md) follows the selected private address. Viewing is read-only until login. Keep control traffic private because local HTTP is unencrypted.
 2. A single owner serializes actions. The pure Python match engine produces immutable snapshots. SQLite commits state, undo history and the event receipt together. A retried action with the same event ID returns its original revision. A stale command is rejected.
 3. The optional display feed sends a brightness byte and 2,048 palette indices over a private Unix socket. The independent panel worker owns one matrix, skips identical frames and swaps completed canvases on vertical sync. If the panel worker stops, browser scoring remains available.
 

@@ -1,0 +1,9 @@
+[Unit]
+Description=Padel court IPv4 leases
+PartOf=padel-network.service
+ConditionPathExists=!/boot/firmware/PADEL.OFF
+
+[Service]
+ExecStart=/usr/sbin/dnsmasq --keep-in-foreground --conf-file=/etc/padel-dhcp.conf
+Restart=on-failure
+RestartSec=2

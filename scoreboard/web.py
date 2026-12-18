@@ -40,6 +40,8 @@ def create_app(owner, panel_mode=False):
 
     @app.before_request
     def verify():
+        if "NETWORK_HOST" in app.config and request.host != app.config["NETWORK_HOST"]:
+            abort(400)
         if request.method == "POST":
             if request.headers.get("Origin") != request.host_url.rstrip("/") or not request.is_json:
                 abort(403)

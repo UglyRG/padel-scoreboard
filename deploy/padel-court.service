@@ -1,0 +1,10 @@
+[Unit]
+Description=Select court mode for this boot
+Conflicts=padel-network.service padel-dhcp.service
+After=padel-network.service padel-dhcp.service
+ConditionPathExists=!/boot/firmware/PADEL.OFF
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/padel-network.conf
+ExecStart=/usr/bin/python3 -I /usr/local/lib/padel/network.py court

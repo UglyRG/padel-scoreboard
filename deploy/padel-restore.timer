@@ -1,0 +1,7 @@
+[Unit]
+Description=One-shot home Wi-Fi recovery
+
+[Timer]
+OnActiveSec=180s
+AccuracySec=1s
+RemainAfterElapse=no

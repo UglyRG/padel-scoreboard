@@ -1,0 +1,11 @@
+[Unit]
+Description=Return to the saved home Wi-Fi profile
+Conflicts=padel-network.service padel-dhcp.service
+After=padel-network.service padel-dhcp.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/padel-network.conf
+ExecStart=/usr/bin/python3 -I /usr/local/lib/padel/network.py restore
+Restart=on-failure
+RestartSec=5

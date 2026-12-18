@@ -35,3 +35,4 @@ backups/
 /tests/*_trial.py
 !/tests/server_trial.py
 /tests/*_trial.cjs
+/deploy/*_trial.py

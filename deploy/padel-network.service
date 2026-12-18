@@ -1,0 +1,17 @@
+[Unit]
+Description=Padel Wi-Fi selection
+After=NetworkManager.service
+Wants=NetworkManager.service
+RequiresMountsFor=/boot/firmware
+ConditionPathIsMountPoint=/boot/firmware
+ConditionPathExists=!/boot/firmware/PADEL.OFF
+
+[Service]
+EnvironmentFile=/etc/padel-network.conf
+ExecStart=/usr/bin/python3 -I /usr/local/lib/padel/network.py watch
+Restart=on-failure
+RestartSec=5
+ExecStopPost=/usr/bin/rm -f /run/padel-network/listen
+
+[Install]
+WantedBy=multi-user.target

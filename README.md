@@ -6,7 +6,17 @@ A portable padel scoreboard for a Raspberry Pi Zero 2 W and a 64×32 HUB75 RGB m
 
 The white dot marks the serving team. Large characters show points and smaller digits show games. This example comes from the same renderer used by the physical panel.
 
-**v0.1.0** includes a desktop simulator and a tested Raspberry Pi display worker. The app serves its own assets and works without internet after installation. The web server currently listens on loopback only. Direct phone access, automatic Wi-Fi hotspot fallback and Bluetooth clickers are planned.
+**v0.1.0** includes the desktop simulator and a tested Raspberry Pi display worker. The app serves its own assets. The server defaults to loopback.
+
+## Phase 4 progress · 18 December 2026
+
+**Phone control and the physical LED panel passed a combined indoor trial.** The owner scored over the Pi’s own hotspot and confirmed that the LED scores, team colors and serving dot matched play. Slight flicker during score changes remained within the previously accepted exception. The panel went blank after home Wi-Fi returned. This was a timed test with a disposable match.
+
+**Earlier browser-only trial.** On the saved PADEL-SCORE network the owner signed in on an iPhone, scored two games, tested undo and signed out. The Pi recorded one station connection and one address acknowledgement. The LED panel was off. The three-minute timer restored home Wi-Fi, SSH worked at the reserved home address, and the trial server and disposable match were removed from use.
+
+Home recovery succeeded in all nine supervised switches. The court profile uses WPA2-Personal with CCMP and protected management frames disabled. This reduces protection against forged disconnects. The home profile was unchanged. The earlier temporary comparison supported simultaneous iPhone and Android connections. The [Wi-Fi investigation](docs/wifi-diagnosis.md) explains the compatibility evidence and limitations.
+
+The [network guide](docs/network.md) covers setup, radio checks and rollback. The selector remains disabled at boot. Automatic offline startup, printed QR codes, phone reconnection and synchronized browser control on the hotspot, Bluetooth coexistence and court range remain open.
 
 ## Try it without hardware
 
