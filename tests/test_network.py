@@ -23,6 +23,51 @@ class NetworkTests(unittest.TestCase):
         self.radio = self.enterContext(patch.object(net, "check_radio"))
         self.dhcp = self.enterContext(patch.object(net, "dhcp"))
 
+    def test_home_lease_just_before_deadline_needs_no_internet_probe(self):
+        self.observe.return_value = HOME, None
+        self.selector.tick()
+        self.clock.return_value += 29
+        self.observe.return_value = HOME, IP
+        with patch.object(net, "command") as command:
+            self.selector.tick()
+            command.assert_not_called()
+        self.assertEqual((self.run / "mode").read_text(), "home")
+        self.assertEqual(address(self.lease), str(IP.ip))
+        self.up.assert_not_called()
+        self.dhcp.assert_not_called()
+
+    def test_untrusted_lease_then_court_restart_then_new_boot(self):
+        self.observe.return_value = "other", IP
+        self.selector.tick()
+        self.assertFalse(self.lease.exists())
+        self.clock.return_value += 30
+        self.selector.tick()
+        self.up.assert_called_once_with(net.AP)
+        self.observe.return_value = net.AP, net.COURT
+        self.selector.tick()
+        self.assertEqual(address(self.lease), str(net.COURT.ip))
+        self.observe.return_value = HOME, IP
+        net.Selector(HOME, 30, self.run).tick()
+        self.assertEqual(self.up.call_count, 2)
+        self.up.assert_called_with(net.AP)
+        self.assertFalse(self.lease.exists())
+        fresh = self.run / "next-boot"
+        fresh.mkdir()
+        net.Selector(HOME, 30, fresh).tick()
+        self.assertEqual(address(fresh / "listen"), str(IP.ip))
+        self.assertEqual(self.up.call_count, 2)
+
+    def test_failed_dhcp_start_retries_without_publishing(self):
+        self.observe.return_value = net.AP, net.COURT
+        self.dhcp.side_effect = [OSError(), None, None]
+        with self.assertRaises(OSError):
+            self.selector.tick()
+        self.assertFalse(self.lease.exists())
+        self.selector.tick()
+        self.assertEqual([c.args[0] for c in self.dhcp.call_args_list],
+                         ["start", "stop", "start"])
+        self.assertEqual(address(self.lease), str(net.COURT.ip))
+
     def test_home_disconnect_and_restart_preserve_mode(self):
         self.observe.return_value = HOME, IP
         self.selector.tick()

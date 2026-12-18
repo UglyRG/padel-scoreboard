@@ -16,7 +16,9 @@ The white dot marks the serving team. Large characters show points and smaller d
 
 Home recovery succeeded in all nine supervised switches. The court profile uses WPA2-Personal with CCMP and protected management frames disabled. This reduces protection against forged disconnects. The home profile was unchanged. The earlier temporary comparison supported simultaneous iPhone and Android connections. The [Wi-Fi investigation](docs/wifi-diagnosis.md) explains the compatibility evidence and limitations.
 
-The [network guide](docs/network.md) covers setup, radio checks and rollback. The selector remains disabled at boot. Automatic offline startup, printed QR codes, phone reconnection and synchronized browser control on the hotspot, Bluetooth coexistence and court range remain open.
+**Automatic Wi-Fi selection passed a supervised reboot at home.** SSH reconnected at the reserved address, the selector published the home address and hotspot DHCP stayed off. The Pi gives the trusted home network 30 seconds from the first usable Wi-Fi observation to obtain a private IPv4 address. Otherwise it attempts to start PADEL-SCORE. Once selected, the mode stays fixed until reboot or an explicit operator switch. The web app and LED worker still require separate startup.
+
+The [network guide](docs/network.md) covers setup, radio checks and rollback. Cold-boot tests, printed QR codes, phone reconnection and synchronized browser control on the hotspot, Bluetooth coexistence and court range remain open.
 
 ## Try it without hardware
 

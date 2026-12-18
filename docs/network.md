@@ -1,6 +1,12 @@
 # Phase 4 · Standalone Wi-Fi
 
-**Inactive Pi staging, 18 December 2026.** The owner installed the inactive court profile. The owner subsequently connected a monitor and keyboard for local supervision. Confirm that the Pi accepts commands locally before activation. Nine timed trials returned to home Wi-Fi. Both phones joined simultaneously during a temporary PMF-disabled test. The original profile was restored after the trial. The owner then saved the PMF change for padel-court. NetworkManager reported success and home SSH remained available. The eighth trial verified the saved setting with real iPhone scoring. See the [diagnostic notes](wifi-diagnosis.md). The owner selected Greece, the existing home Wi-Fi as the only trusted profile, and a Mac with a microSD reader for recovery. Read-only inspection confirmed DE/99 again. The Mac SSH alias uses a reserved home address. Key-only login passed with strict host verification. The running kernel received cfg80211.ieee80211_regdom=GR at boot. The global runtime domain was DE and phy0 reported 99 while associated on channel 2. The saved boot parameter also reads GR. The connected home access point advertised DE in the cached country information. Confirm the current lease and verify host identity before every trial. The approved channel 6 exception below leaves the router and radio settings unchanged. A country change requires its own permission.
+**18 December 2026.** The owner enabled automatic selection from the local console. SSH confirmed only the selector was enabled, all five units were inactive and the home lease was unchanged. The recovery timer is for supervised trials only.
+
+On the subsequent supervised home reboot, NetworkManager became active at 42.62 seconds of uptime, the selector at 42.66 and Wi-Fi at 44.39. The selector recorded home mode and refreshed the reserved address across two checks more than six seconds apart. Strict SSH succeeded. The selector had zero restarts. Court selection, DHCP and restoration units remained inactive. The 1.77 seconds from manager start to Wi-Fi activation measures the client connection. The exact selector decision time was not observed. Automatic hotspot fallback still needs a boot away from home.
+
+Nine timed trials returned to home Wi-Fi. Both phones joined simultaneously during a temporary PMF-disabled test. The owner then saved the PMF change for padel-court. The eighth trial verified the saved setting with real iPhone scoring. See the [diagnostic notes](wifi-diagnosis.md).
+
+The owner selected Greece, the existing home Wi-Fi as the only trusted profile, and a Mac with a microSD reader for recovery. A local monitor and keyboard are available. The Mac SSH alias uses a reserved home address. Key-only login passed with strict host verification. The running kernel received cfg80211.ieee80211_regdom=GR at boot. The global runtime domain was DE and phy0 reported 99 while associated on channel 2. The saved boot parameter also reads GR. The connected home access point advertised DE in the cached country information. Confirm the current lease and verify host identity before every trial. The approved channel 6 exception below leaves the router and radio settings unchanged. A country change requires its own permission.
 
 ## Phone browser trial
 
@@ -16,9 +22,48 @@ NetworkManager tries its existing home profile on boot. The separate selector st
 
 The application runs as an ordinary user with `--wifi`. It reads only /run/padel-network/listen, which contains a monotonic timestamp and an IPv4 address. A missing, invalid or five-second-old file closes the HTTP listener. The owner and display continue operating. Changing addresses replaces sockets. A phone may need to sign in again on a different IP. HTTP traffic is visible to on-path observers. Use only a trusted local link and a separate operator passphrase.
 
+## Enabling automatic selection
+
+The timed phone tests forced court mode. They did not exercise the initial 30-second choice. On the Mac, build the separate activation tool from the same revision as the installed files.
+
+```sh
+mkdir -p .local
+.venv/bin/python deploy/boot.py > .local/auto-boot.py
+shasum -a 256 .local/auto-boot.py
+```
+
+After transfer approval, stage only the resulting file in a new private directory and compare its SHA-256 on the Pi. Keep it for reversal. Run these commands from that directory at the supervised Pi console with separate approval for privileged checks and boot changes.
+
+```sh
+sudo /usr/bin/python3 -IB auto-boot.py check
+sudo /usr/bin/python3 -IB auto-boot.py enable
+systemctl show padel-network.service -p UnitFileState -p ActiveState
+```
+
+The enable command repeats preflight. It checks hashes for the helper, DHCP configuration and five units, verifies the boot mount and recovery marker, and checks for active services, overrides, conflicts, a changed home profile name or a blocked channel. It saves the original settings in `/etc/padel-network.conf.before-auto`, enables only the selector and releases the rehearsal guard. Expect enabled and inactive. No reboot or connection change occurs. A failed check means stop and investigate. Do not rerun provisioning.
+
+On a separately approved supervised boot, keep the console available. Check the choice, service startup and SSH at home. Away, verify the beacon and a phone lease. The network service alone provides neither a web server nor an LED worker. The trial timer stays inactive so court mode persists.
+
+```sh
+systemctl status --no-pager padel-network.service padel-dhcp.service padel-restore.timer
+cat /run/padel-network/mode
+journalctl -b -o short-monotonic --no-pager -u padel-network.service -u padel-dhcp.service
+```
+
+For approved reversal while in home range, stop any trial timer and request home recovery from the local console before disabling. Verify that home SSH works and the selector and DHCP are inactive. If activation has only been scheduled and all units remain inactive on home Wi-Fi, just run the disable command.
+
+```sh
+sudo systemctl stop padel-restore.timer
+sudo systemctl start padel-restore.service
+sudo /usr/bin/python3 -IB auto-boot.py disable
+systemctl show padel-network.service -p UnitFileState -p ActiveState
+```
+
+Expect disabled and inactive. The tool restores the rehearsal guard and refuses to overwrite later configuration edits. Preserve the backup. If home is unavailable, the restore service may retry until the profile is reachable.
+
 ## Staged configuration
 
-The owner installed the revised radio check on 18 December. The previous helper is preserved at `/usr/local/lib/padel/network.py.before-radio-01`. The rehearsal guard remains enabled. The original staging bundle predates the radio update.
+The owner installed the revised radio check on 18 December. The previous helper is preserved at `/usr/local/lib/padel/network.py.before-radio-01`. The rehearsal guard was released during boot enablement. The original staging bundle predates the radio update.
 
 The installer refuses existing destinations. Do not rerun it. The owner installed the network helper, DHCP configuration, five units, root-only settings and a separate NetworkManager keyfile. The new profile uses 2.4 GHz channel 6, WPA2-Personal and a password generated locally on the Pi. No need to disclose it in chat. The saved home network and SSH keys are unchanged.
 
