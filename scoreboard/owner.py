@@ -33,7 +33,9 @@ def decode(raw):
     return match
 
 
-def initialize(path, password_hash):
+def initialize(path, password_hash, *, brightness=30):
+    if type(brightness) is not int or not 1 <= brightness <= 40:
+        raise ValueError("Invalid initial brightness")
     path.touch(mode=0o600, exist_ok=False)
     db = sqlite3.connect(path)
     try:
@@ -45,7 +47,7 @@ def initialize(path, password_hash):
                 CREATE TABLE history(seq INTEGER PRIMARY KEY, snapshot TEXT NOT NULL);
                 CREATE TABLE receipts(event_id TEXT PRIMARY KEY, payload TEXT, revision INTEGER);
             """)
-            db.execute("INSERT INTO state VALUES(1,0,'idle',NULL,30,?)", (password_hash,))
+            db.execute("INSERT INTO state VALUES(1,0,'idle',NULL,?,?)", (brightness, password_hash))
     finally:
         db.close()
 

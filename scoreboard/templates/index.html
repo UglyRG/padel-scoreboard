@@ -37,7 +37,7 @@
 <button>Start match</button>
 </form>
 </details>
-<section><label>Brightness <output id="percent"></output><input id="brightness" type="range" min="1" max="100"></label>{% if panel_limit %}<small>Panel output capped at {{ panel_limit }}% during testing.</small>{% endif %}</section>
+<section><label>Brightness <output id="percent"></output><input id="brightness" type="range" min="1" max="{{ panel_limit or 100 }}"></label>{% if panel_limit %}<small>Panel output capped at {{ panel_limit }}% during testing.</small>{% endif %}</section>
 <button id="logout" class="light">Sign out</button>
 </div>
 </main>

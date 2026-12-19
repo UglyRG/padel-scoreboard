@@ -10,6 +10,7 @@ from flask import Flask, abort, jsonify, render_template, request, session
 from werkzeug.security import check_password_hash
 
 from .display import render, PALETTE
+from .feed import NATIVE_LIMIT
 from .hub75 import LIMIT
 from .owner import Conflict
 
@@ -23,7 +24,8 @@ FIELDS = {
 }
 
 
-def create_app(owner, panel_mode=False):
+def create_app(owner, panel_mode=False, *, native=False):
+    limit = NATIVE_LIMIT if native else LIMIT if panel_mode else None
     app = Flask(__name__)
     app.config.update(SECRET_KEY=secrets.token_bytes(32), TRUSTED_HOSTS=["127.0.0.1", "localhost"],
                       MAX_CONTENT_LENGTH=4096, SESSION_COOKIE_SAMESITE="Strict",
@@ -53,7 +55,7 @@ def create_app(owner, panel_mode=False):
 
     @app.get("/")
     def index():
-        return render_template("index.html", panel_limit=LIMIT if panel_mode else None)
+        return render_template("index.html", panel_limit=limit)
 
     @app.post("/api/login")
     def login():
@@ -82,6 +84,8 @@ def create_app(owner, panel_mode=False):
     @app.get("/api/state")
     def state(applied=None):
         data = owner.read()
+        if limit:
+            data["brightness"] = min(limit, data["brightness"])
         match = data.pop("match")
         frame = render(match, data.pop("elapsed"), data.pop("previous"))
         if match:
@@ -95,6 +99,9 @@ def create_app(owner, panel_mode=False):
         if action not in FIELDS or request.json.keys() - FIELDS[action] - {
                 "event_id", "revision", "match_id"}:
             return jsonify(error="Unknown action or fields"), 400
+        if action == "brightness" and limit and not (
+                type(request.json.get("brightness")) is int and 1 <= request.json["brightness"] <= limit):
+            return jsonify(error=f"Choose brightness from 1 to {limit}"), 400
         try:
             return state(owner.submit(action, request.json))
         except Conflict as exc:

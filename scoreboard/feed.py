@@ -8,29 +8,41 @@ from .display import render
 from .hub75 import LIMIT
 
 
-def packet(state):
+NATIVE_LIMIT = 40
+
+
+def packet(state, limit=LIMIT):
     frame = render(state["match"], state["elapsed"], state["previous"])
-    return bytes([min(LIMIT, state["brightness"])]) + b"".join(frame)
+    return bytes([min(limit, state["brightness"])]) + b"".join(frame)
 
 
-def publish(listener, owner, stop):
+def publish(listener, owner, stop, native, ready):
     while not stop.is_set():
         try:
             client, _ = listener.accept()
         except TimeoutError:
             continue
         with client:
-            client.settimeout(0.5)
             try:
+                if native:
+                    ready.clear()
+                    client.settimeout(3)
+                    client.sendall(packet(owner.read(), NATIVE_LIMIT))
+                    if client.recv(1) != b"R":
+                        continue
+                    ready.set()
+                client.settimeout(0.5)
                 while not stop.is_set():
-                    client.sendall(packet(owner.read()))
+                    client.sendall(packet(owner.read(), NATIVE_LIMIT if native else LIMIT))
                     stop.wait(0.1)
             except OSError:
                 continue
+            finally:
+                ready.clear()
 
 
 @contextmanager
-def display_feed(path, owner):
+def display_feed(path, owner, *, native=False):
     if path is None:
         yield
         return
@@ -44,10 +56,11 @@ def display_feed(path, owner):
             path.chmod(0o600)
             listener.listen(1)
             listener.settimeout(0.25)
-            worker = Thread(target=publish, args=(listener, owner, stop), daemon=True)
+            ready = Event()
+            worker = Thread(target=publish, args=(listener, owner, stop, native, ready), daemon=True)
             worker.start()
             try:
-                yield
+                yield ready
             finally:
                 stop.set()
                 worker.join()
