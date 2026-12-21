@@ -18,6 +18,7 @@ venv/
 *.pfx
 *.sock
 secrets/
+clickers.json
 private/
 data/
 backups/

@@ -9,18 +9,19 @@ async function run(){
   const script = `
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from secrets import token_hex
+from secrets import randbelow
 from threading import Thread
 from waitress import create_server
-from werkzeug.security import generate_password_hash
+from scoreboard.main import hash_pin
 from scoreboard.owner import Owner, initialize
 from scoreboard.web import create_app
+from scoreboard.power import simulate
 with TemporaryDirectory() as tmp:
     path = Path(tmp)/"test.sqlite"
-    secret = token_hex(16)
-    initialize(path, generate_password_hash(secret))
+    secret = f"0{randbelow(1000):03d}"
+    initialize(path, hash_pin(secret))
     owner = Owner(path)
-    server = create_server(create_app(owner), host="127.0.0.1", port=0)
+    server = create_server(create_app(owner, shutdown=simulate), host="127.0.0.1", port=0)
     Thread(target=server.run,daemon=True).start()
     print(server.effective_port,secret,flush=True)
     input()
@@ -42,6 +43,8 @@ with TemporaryDirectory() as tmp:
       page.on("request",r=>{if(new URL(r.url()).origin!==url) errors.push(r.url())});
       page.on("dialog", d=>d.accept());
       await page.goto(url);
+      assert.equal(await page.getAttribute("#password","inputmode"),"numeric");
+      assert.equal(await page.getAttribute("#password","maxlength"),"4");
       await page.fill("#password",pass);
       await page.click("#login button");
       await page.waitForSelector("#server");
@@ -81,6 +84,25 @@ with TemporaryDirectory() as tmp:
     }
     await a.click("#logout");
     await a.waitForSelector("#password");
+    assert(!await a.isVisible("#shutdown"));
+    let shutdownRequests = 0;
+    b.on("request", r=>{if(r.url().endsWith("/api/shutdown")) shutdownRequests++});
+    b.removeAllListeners("dialog");
+    b.once("dialog", d=>d.dismiss());
+    await b.click("#shutdown");
+    assert.equal(shutdownRequests,0);
+    b.once("dialog", d=>d.accept());
+    await b.route("**/api/shutdown", async route=>{
+      assert.equal((await route.fetch()).status(),200);
+      await route.abort();
+    });
+    await b.click("#shutdown");
+    await b.getByText(/Shutdown simulated/).waitFor();
+    assert(!await b.isVisible("#controls"));
+    await b.waitForFunction(()=>!document.getElementById("matrix").getContext("2d")
+      .getImageData(0,0,64,32).data.some((v,i)=>i%4!==3 && v));
+    assert.equal(shutdownRequests,1);
+    console.log("Simulated shutdown passed with cancellation, lost reply, lock and clear.");
     assert.deepEqual(errors,[]);
     console.log("Two sessions passed: login, new match, score, synchronization, threshold, undo, widths, local assets, logout.");
   } finally {

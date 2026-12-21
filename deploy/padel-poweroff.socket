@@ -1,0 +1,14 @@
+[Unit]
+Description=Local scoreboard shutdown requests
+
+[Socket]
+ListenStream=/run/padel-poweroff.sock
+SocketUser=root
+SocketGroup=padel-power
+SocketMode=0660
+Accept=yes
+MaxConnections=1
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

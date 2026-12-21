@@ -4,8 +4,8 @@ import re
 import sqlite3
 import time
 import uuid
-from dataclasses import asdict
-from threading import Lock
+from dataclasses import asdict, replace
+from threading import RLock
 
 from .engine import Match, change_threshold, point, restore_point
 
@@ -54,9 +54,12 @@ def initialize(path, password_hash, *, brightness=30):
 
 class Owner:
     def __init__(self, path):
-        self.lock = Lock()
+        self.lock = RLock()
+        self.shutdown = None
         self.previous = None
+        self.undone = False
         self.changed = time.monotonic()
+        self.match_started = self.changed
         self.db = sqlite3.connect(path.resolve().as_uri() + "?mode=rw", uri=True,
                                   check_same_thread=False)
         try:
@@ -72,6 +75,13 @@ class Owner:
             self.db.close()
             raise
 
+    def set_credential(self, credential):
+        """Offline setup only. Leave the score, history and receipts intact."""
+        with self.lock:
+            with self.db:
+                self.db.execute("UPDATE state SET password_hash=? WHERE id=1", (credential,))
+            self.password_hash = credential
+
     def _read(self):
         rev, mid, raw, brightness = self.db.execute(
             "SELECT revision, match_id, snapshot, brightness FROM state WHERE id=1").fetchone()
@@ -82,9 +92,53 @@ class Owner:
     def read(self):
         with self.lock:
             rev, mid, match, brightness = self._read()
+            now = time.monotonic()
+            goodbye = self.shutdown is not None and now - self.shutdown_started < 3
             return dict(revision=rev, match_id=mid, brightness=brightness,
-                        match=match, previous=self.previous, elapsed=time.monotonic()-self.changed,
+                        undone=self.undone,
+                        shutdown=self.shutdown, goodbye=goodbye,
+                        match=match, previous=self.previous, elapsed=now-self.changed,
                         undo=bool(self.db.execute("SELECT 1 FROM history LIMIT 1").fetchone()))
+
+    def request_shutdown(self, data, schedule):
+        with self.lock:
+            rev, mid, _, _ = self._read()
+            if (type(data["revision"]) is not int or data["revision"] != rev
+                    or data["match_id"] != mid):
+                raise Conflict("Score changed. Review before shutting down.")
+            if not self.shutdown:
+                # All earlier writes have committed. Block every writer while
+                # scheduling and keep them blocked even if the reply is lost.
+                self.shutdown = schedule()
+                self.shutdown_started = time.monotonic()
+
+    def click(self, team, pressed_at, *, undo=False):
+        """Serialize a physical press with phone actions, including match replacement."""
+        with self.lock:
+            if self.shutdown or pressed_at < self.match_started:
+                return None
+            revision, mid, match, _ = self._read()
+            if match is None:
+                return None
+            data = dict(revision=revision, match_id=mid, event_id=uuid.uuid4().hex)
+            if undo:
+                if pressed_at < self.changed:
+                    return None
+                row = self.db.execute(
+                    "SELECT snapshot FROM history ORDER BY seq DESC LIMIT 1").fetchone()
+                if not row:
+                    return None
+                # Replay the last rally from the saved snapshot. This also handles
+                # game/set wins and old databases. A later rule change is allowed.
+                replay = point(decode(row[0]), team)
+                if replace(replay, override=match.override) != match:
+                    return None
+                applied = self.submit("undo", data)
+                self.undone = True
+                return applied
+            if match.winner is not None:
+                return None
+            return self.submit("point", dict(data, team=team))
 
     def submit(self, action, data):
         event = data.get("event_id")
@@ -92,6 +146,8 @@ class Owner:
             raise ValueError("Invalid event ID")
         payload = json.dumps([action, data], sort_keys=True)
         with self.lock:
+            if self.shutdown:
+                raise Conflict("Shutdown requested. Scoring is locked.")
             with self.db:
                 sql = self.db.execute
                 sql("BEGIN IMMEDIATE")
@@ -136,6 +192,9 @@ class Owner:
                     (rev+1, mid, encode(match), brightness))
                 sql("INSERT INTO receipts VALUES(?,?,?)", (event, payload, rev+1))
             if action != "brightness":
+                self.undone = False
                 self.previous = previous if action == "point" else None
                 self.changed = time.monotonic()
+                if action == "match/new":
+                    self.match_started = self.changed
             return rev+1

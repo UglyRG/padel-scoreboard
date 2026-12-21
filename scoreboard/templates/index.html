@@ -13,13 +13,17 @@
 <div id="summary" aria-live="polite"></div>
 <div id="sets"></div>
 </section>
+<section id="powerNotice" role="status" hidden></section>
 <p id="error" role="alert"></p>
 <form id="login" hidden>
 <h2>Operator sign in</h2>
-<label>Local passphrase<input type="password" id="password" required autocomplete="current-password"></label>
+<label>{{ "4-digit PIN" if pin_mode else "Local passphrase" }}
+<input type="password" id="password" required autocomplete="current-password"
+{% if pin_mode %}inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4"{% endif %}></label>
 <button>Sign in</button>
 </form>
 <div id="controls" hidden>
+<section id="clickers" role="status" hidden></section>
 <div id="live" hidden>
 <div class="pair"><button id="blue">+ Point Blue</button><button id="orange">+ Point Orange</button></div>
 <button id="undo" class="light">↶ Undo last point</button>
@@ -39,6 +43,12 @@
 </details>
 <section><label>Brightness <output id="percent"></output><input id="brightness" type="range" min="1" max="{{ panel_limit or 100 }}"></label>{% if panel_limit %}<small>Panel output capped at {{ panel_limit }}% during testing.</small>{% endif %}</section>
 <button id="logout" class="light">Sign out</button>
+{% if shutdown %}
+<section class="power">
+<button id="shutdown" type="button" {% if simulation %}data-simulation{% endif %}>{{ "Simulate Shutdown" if simulation else "Shut Down Scoreboard" }}</button>
+<small>{{ "Locks scoring until the app restarts. Power stays on." if simulation else "Keeps your match and undo history. Court Wi-Fi will disconnect." }}</small>
+</section>
+{% endif %}
 </div>
 </main>
 </html>

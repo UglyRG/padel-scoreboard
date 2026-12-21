@@ -8,6 +8,42 @@ The white dot marks the serving team. Large characters show points and smaller d
 
 **v0.1.0** includes the desktop simulator and a tested Raspberry Pi display worker. The app serves its own assets. The server defaults to loopback.
 
+## Combined home release
+
+Start [the manual launcher](deploy/board.py) with `~/board1/run` at the Pi keyboard as the normal user. Authorize the display and shutdown helper locally. Open the printed address on your phone over trusted home Wi-Fi and sign in with the existing PIN. Check both team indicators and the saved score. Set brightness to 40% for the calibrated indoor setting. The native worker caps refresh at 150 Hz.
+
+This release has no session timer. It uses the existing private match, PIN hash and clicker assignments in `~/pin1` and the verified native worker in `~/live40`. Keep both directories. Scores and brightness changes persist. Ctrl+C stops the app and releases the panel and clickers while leaving the Pi on. To power off instead, use the phone control below. Launch only one version at a time. This release requires manual startup and home Wi-Fi.
+
+## Shut down from the phone
+
+With shutdown enabled, sign in and tap **Shut Down Scoreboard** below **Sign out**. Confirm to stop scoring. Each accepted change is already saved with its undo history. If the score changed since the phone last updated, review it and confirm again. A successful request shows **BYE** for three seconds and clears the display. The phone reports the request only. Wait for the Pi to finish shutting down before disconnecting power. A blank panel or lost Wi-Fi cannot confirm that. The panel has a separate supply.
+
+To preview with an initialized local database, run `.venv/bin/python -m scoreboard.main --simulate-shutdown`. Choose **Simulate Shutdown**. Restart the app and reload the page to resume scoring. The preview never calls the power service.
+
+**Manual home test.** The isolated Pi release uses a [console launcher](deploy/pin_console.py) at `~/pin1/run`. Start it from the Pi keyboard as the normal user. On first use, choose a unique PIN and repeat it. The launcher keeps the PIN hash and match in a private database in that release. It prompts for local sudo authorization to run a temporary helper. The web app runs unprivileged and communicates with the helper over a private socket pair. Use the printed home address on your phone within ten minutes. Ctrl+C cancels before confirmation. This test leaves the matrix off and starts nothing at boot.
+
+**Permanent setup pending.** Shutdown is off by default. The regular app needs `--allow-shutdown` and a separately provisioned [socket](deploy/padel-poweroff.socket) and [service](deploy/padel-poweroff@.service). The [helper](deploy/poweroff.py) belongs at `/usr/local/libexec/padel-poweroff.py` under root ownership. Grant the dedicated app service the supplementary group `padel-power` only. Any process in that group can request poweroff. The web server remains unprivileged. The helper accepts one fixed request and schedules a system shutdown six seconds later. If the reply is ambiguous, scoring locks until restart. Check the Pi locally before taking further action. Leave shutdown disabled in disposable trials.
+
+The owner confirmed PIN sign-in, scoring, cancellation and successful phone-triggered Pi shutdown on home Wi-Fi. After powering the Pi back on and manually starting the app, the owner signed in with the same PIN, recovered the previous score and used Undo. Local tests also covered access checks, lost replies and display clearing.
+
+In a separate home Wi-Fi test, the [combined launcher](deploy/pin_matrix.py) at `~/pin1/matrix` used the saved match and PIN with the native display worker. The Pi had its usual supply and the panel ran on the 5 V/3 A power bank. The owner confirmed that scores and Undo matched the phone, colors and serving dot were correct, and the panel was steady. The physical matrix showed **BYE**, went blank and the Pi shut down. This manual test had a 180-second window. Permanent service operation remains untested.
+
+## Bluetooth clickers · pairing verified
+
+Two AB Shutter3 remotes paired with the Pi and connected simultaneously on home Wi-Fi. Both advertise the same name. The Pi distinguished their Bluetooth identities even when the Linux input numbers swapped after reconnecting in reverse order. The owner isolated each remote in turn to verify the physical labels. The corrected Blue and Orange assignments are stored privately on the Pi in `~/pin1/clickers.json`. Keep that file out of Git.
+
+Both buttons on both remotes sent the same volume-up key (115). The observed taps and holds each produced one press and release. Either button uses the same controls.
+
+- **Tap and release** in under 1.5 seconds to award one point to your team.
+- **Hold for at least 1.5 seconds and release** to undo the last point, only if your team won it. A longer hold still triggers just one action. If there is no point to undo, the other team scored last, or the score changed while you held the button, nothing happens.
+- **Undo on the phone** works for either team and restores the score immediately. A successful clicker undo shows **UNDO** for 1.2 seconds before the restored score returns.
+
+The regular app accepts `--clickers /path/to/clickers.json` with a private file owned by the app user. It checks Bluetooth identity on each connection, ignores held repeats and filters presses less than 120 ms apart per remote. This interval is provisional. The operator sees connection status for each team. A clicker can score during an active match even while the phone is disconnected. Use one method to award each point.
+
+In the 180-second home Wi-Fi trial at `~/click1/run`, the owner confirmed both teams scored and Undo worked with the phone and power-bank matrix. The worker requested a clear after 18 frame changes and exited successfully. The trial uses a disposable PIN and match, omits shutdown and leaves the Pi running. The separate `~/pin1/matrix` release retains shutdown and the saved match without clicker support.
+
+In the combined home release on the regular matrix adapter, the owner confirmed that Orange could not undo Blue’s point, Blue could undo it, and scoring and phone Undo still worked past three minutes. The panel showed BYE and cleared before the Pi shut down. The exact 1.5-second boundary was tested in simulation. Rapid presses, sleep/wake, hotspot coexistence and court range still need physical verification.
+
 ## Portable power check · 19 December 2026
 
 The matrix started on a dedicated power bank with the Pi on its usual separate supply. The owner saw all colors and scores, then the panel cleared. The owner reported low brightness and mild but clearly visible flicker even on stationary images. The 18-second test used 5–10% brightness. This short startup test did not measure voltage under load or battery runtime.
@@ -80,7 +116,11 @@ python3.13 -m venv .venv
 .venv/bin/python -m scoreboard.main
 ```
 
-Open [the scoreboard](http://localhost:8080) on the same computer. Sign in with the passphrase you chose during initialization, select the first server and start a match. Use **Point Blue**, **Point Orange** and **Undo last point** to play.
+Open [the scoreboard](http://localhost:8080) on the same computer. Sign in with the four-digit operator PIN you chose during initialization, select the first server and start a match. Leading zeros work. Use **Point Blue**, **Point Orange** and **Undo last point** to play.
+
+Existing databases keep their passphrase until you change it. With the server stopped, run `.venv/bin/python -m scoreboard.main --set-pin` from the project root, using the same `--db` path if customized. Enter the new PIN twice at the private prompts, then start the server again. This preserves the match and undo history. The hotspot password stays separate.
+
+Use a unique scoreboard PIN on a trusted network. Four digits allow only 10,000 combinations, and local HTTP is unencrypted. The app stores a salted hash and limits login attempts after five failures within a minute. Anyone signed in can control scoring and request shutdown when enabled.
 
 Run `--init` only once. It refuses to overwrite an existing database. To resume, run the last command again. Stop the server with Ctrl+C. Keep the private `.local/` directory out of version control.
 

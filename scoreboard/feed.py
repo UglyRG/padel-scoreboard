@@ -4,7 +4,7 @@ import os
 import socket
 from threading import Event, Thread
 
-from .display import render
+from .display import state_frame
 from .hub75 import LIMIT
 
 
@@ -12,7 +12,7 @@ NATIVE_LIMIT = 40
 
 
 def packet(state, limit=LIMIT):
-    frame = render(state["match"], state["elapsed"], state["previous"])
+    frame = state_frame(state)
     return bytes([min(limit, state["brightness"])]) + b"".join(frame)
 
 

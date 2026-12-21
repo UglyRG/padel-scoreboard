@@ -34,6 +34,19 @@ class Canvas:
         return tuple(bytes(row) for row in self.rows)
 
 
+def state_frame(state):
+    if state.get("shutdown"):
+        canvas = Canvas()
+        if state["goodbye"]:
+            canvas.text("BYE", 32, 9, 3, 3)
+        return canvas.frame()
+    if state.get("undone") and state["elapsed"] < 1.2:
+        canvas = Canvas()
+        canvas.text("UNDO", 32, 9, 3, 3)
+        return canvas.frame()
+    return render(state["match"], state["elapsed"], state["previous"])
+
+
 def render(match: Match | None, seconds=0, previous=None):
     canvas = Canvas()
     if match is None:

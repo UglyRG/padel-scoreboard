@@ -1,0 +1,13 @@
+[Unit]
+Description=Schedule scoreboard shutdown
+
+[Service]
+ExecStart=/usr/bin/python3 -IB /usr/local/libexec/padel-poweroff.py
+StandardInput=socket
+StandardError=journal
+RuntimeMaxSec=6s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX

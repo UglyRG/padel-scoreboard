@@ -28,3 +28,6 @@ form label{margin:12px 0}
 #password{width:100%;margin-top:6px}
 #error{color:#9e2727;font-weight:600}
 #error:empty{display:none}
+.power{margin-top:24px;text-align:center}
+#shutdown{background:#a52630;margin-bottom:10px}
+#powerNotice{border:2px solid #155b45;font-weight:600}
