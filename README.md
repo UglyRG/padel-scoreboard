@@ -1,6 +1,10 @@
 # Padel Scoreboard
 
-A portable padel scoreboard for a Raspberry Pi Zero 2 W and a 64×32 HUB75 RGB matrix. Award a point to Blue or Orange in a browser. The Pi keeps score, tracks service and restores the match after a restart.
+A portable padel scoreboard for a Raspberry Pi Zero 2 W and a 64×32 HUB75 RGB matrix. Award points with two Bluetooth clickers or a phone browser. The Pi keeps score, tracks service and restores the match after a restart.
+
+<a href="hardware/enclosure/scoreboard.jpg"><img src="hardware/enclosure/scoreboard.jpg" width="360" alt="The finished scoreboard with its LED matrix mounted in the red v2 enclosure and two Bluetooth clickers in front"></a>
+
+The [v2 enclosure](hardware/enclosure/README.md) was printed on a Bambu Lab A1. The builder confirmed that all components fit. See the [OpenSCAD source](hardware/enclosure/padel_scoreboard_enclosure_v2.scad) and [two-plate layout, print settings and parts list](hardware/enclosure/README.md#export-and-arrange-the-four-parts).
 
 ![Simulated LED display showing Blue serving with advantage and leading three games to two](docs/display.svg)
 
