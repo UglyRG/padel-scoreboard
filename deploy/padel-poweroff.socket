@@ -1,5 +1,6 @@
 [Unit]
 Description=Local scoreboard shutdown requests
+PartOf=padel-scoreboard.service
 
 [Socket]
 ListenStream=/run/padel-poweroff.sock
@@ -9,6 +10,3 @@ SocketMode=0660
 Accept=yes
 MaxConnections=1
 RemoveOnStop=yes
-
-[Install]
-WantedBy=sockets.target

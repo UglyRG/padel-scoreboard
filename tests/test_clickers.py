@@ -180,3 +180,33 @@ class ClickerTests(unittest.TestCase):
                     right.write(edge(1)+edge(0,code=3,kind=0))
                     wait(lambda:status()["warning"])
                     self.assertEqual(self.owner.read()["revision"],5)
+
+    def test_delayed_remote_and_disconnect_during_hold(self):
+        self.start()
+        available = {}
+
+        def attach():
+            fd, writer = os.pipe()
+            available[BLUE] = fd
+            return self.enterContext(os.fdopen(writer, "wb", buffering=0))
+
+        def discover_blue(teams):
+            if BLUE in available:
+                yield teams[BLUE], BLUE, None
+
+        with patch("scoreboard.clickers.discover", discover_blue), \
+                patch("scoreboard.clickers.connect", lambda path, key: available.pop(key)), \
+                clicker_input(self.owner, self.config) as status:
+            self.assertFalse(status()["connected"])
+            self.owner.submit("point", event(self.owner, team=1))
+            first = attach()
+            wait(lambda: status()["connected"] == (0,))
+            first.write(edge(1))
+            first.close()
+            wait(lambda: not status()["connected"])
+            second = attach()
+            wait(lambda: status()["connected"] == (0,))
+            second.write(edge(0) + edge(1) + edge(0))
+            wait(lambda: self.owner.read()["revision"] == 3)
+            self.assertEqual(self.owner.read()["match"].points, (1, 1))
+            self.assertFalse(status()["warning"])

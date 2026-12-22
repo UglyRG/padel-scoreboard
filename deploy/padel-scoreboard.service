@@ -1,0 +1,33 @@
+[Unit]
+Description=Padel scoring, clickers and local phone controls
+Wants=padel-display.service padel-poweroff.socket
+After=padel-poweroff.socket
+RequiresMountsFor=/boot/firmware /home/argyris/board1 /home/argyris/pin1
+ConditionPathIsMountPoint=/boot/firmware
+ConditionPathExists=!/boot/firmware/PADEL.OFF
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=exec
+User=argyris
+Group=argyris
+SupplementaryGroups=input padel-power
+WorkingDirectory=/home/argyris/board1
+RuntimeDirectory=padel-scoreboard
+RuntimeDirectoryMode=0700
+UMask=0077
+ExecStart=/home/argyris/ledmatrix/app-20261213-01/venv/bin/python -B -m scoreboard.main --db /home/argyris/pin1/match.sqlite --clickers /home/argyris/pin1/clickers.json --wifi --display-socket /run/padel-scoreboard/panel.sock --native-panel --allow-shutdown
+ExecStartPost=/usr/bin/timeout 15 /bin/sh -ec 'until test -S /run/padel-scoreboard/panel.sock; do sleep 0.1; done'
+Restart=on-failure
+RestartSec=3s
+KillSignal=SIGINT
+TimeoutStopSec=10s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/home/argyris/pin1
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+
+[Install]
+WantedBy=multi-user.target

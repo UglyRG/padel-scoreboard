@@ -8,7 +8,17 @@ The white dot marks the serving team. Large characters show points and smaller d
 
 **v0.1.0** includes the desktop simulator and a tested Raspberry Pi display worker. The app serves its own assets. The server defaults to loopback.
 
-## Combined home release
+## Pi startup
+
+The [startup and recovery guide](docs/startup.md) covers the installed scoreboard, display and shutdown services, manual testing, logs and rollback. The services use the existing private match, PIN and team assignments. The phone listener follows the network selector. Only run a manual launcher after stopping the service.
+
+The owner verified manual service startup, scoring and Undo, one clicker disconnecting and reconnecting to the correct team, and the panel clearing on stop. Both services exited successfully without restarts. The worker reported 30% saved brightness, 11-bit PWM and a 150 Hz cap.
+
+Automatic startup is enabled on the Pi. After a supervised home reboot, the owner confirmed that the matrix and phone worked without a manual launch and both clickers reconnected automatically. The scoreboard and display services became active about 23 seconds after boot, ahead of the network selector. A later check confirmed one unprivileged display worker, zero service restarts, both assigned inputs and an HTTP response on the home address. An off-site cold boot and court-range testing remain open.
+
+After the owner adjusted brightness and refreshed the phone page, the app reported 40%. The owner then confirmed that the installed shutdown service displayed BYE, cleared the physical matrix and powered off the Pi. The next cold boot will check that the 40% setting persists.
+
+## Manual home release for rollback
 
 Start [the manual launcher](deploy/board.py) with `~/board1/run` at the Pi keyboard as the normal user. Authorize the display and shutdown helper locally. Open the printed address on your phone over trusted home Wi-Fi and sign in with the existing PIN. Check both team indicators and the saved score. Set brightness to 40% for the calibrated indoor setting. The native worker caps refresh at 150 Hz.
 
@@ -22,7 +32,7 @@ To preview with an initialized local database, run `.venv/bin/python -m scoreboa
 
 **Manual home test.** The isolated Pi release uses a [console launcher](deploy/pin_console.py) at `~/pin1/run`. Start it from the Pi keyboard as the normal user. On first use, choose a unique PIN and repeat it. The launcher keeps the PIN hash and match in a private database in that release. It prompts for local sudo authorization to run a temporary helper. The web app runs unprivileged and communicates with the helper over a private socket pair. Use the printed home address on your phone within ten minutes. Ctrl+C cancels before confirmation. This test leaves the matrix off and starts nothing at boot.
 
-**Permanent setup pending.** Shutdown is off by default. The regular app needs `--allow-shutdown` and a separately provisioned [socket](deploy/padel-poweroff.socket) and [service](deploy/padel-poweroff@.service). The [helper](deploy/poweroff.py) belongs at `/usr/local/libexec/padel-poweroff.py` under root ownership. Grant the dedicated app service the supplementary group `padel-power` only. Any process in that group can request poweroff. The web server remains unprivileged. The helper accepts one fixed request and schedules a system shutdown six seconds later. If the reply is ambiguous, scoring locks until restart. Check the Pi locally before taking further action. Leave shutdown disabled in disposable trials.
+**Installed shutdown service.** Shutdown is off by default in the desktop app. The Pi service uses `--allow-shutdown` with a dedicated [socket](deploy/padel-poweroff.socket) and [service](deploy/padel-poweroff@.service). The root-owned [helper](deploy/poweroff.py) lives at `/usr/local/libexec/padel-poweroff.py`. Only the scoreboard service should receive the supplementary group `padel-power`. Any process in that group can request poweroff. The web server remains unprivileged. The helper accepts one fixed request and schedules a system shutdown six seconds later. If the reply is ambiguous, scoring locks until restart. Check the Pi locally before taking further action. Leave shutdown disabled in disposable trials.
 
 The owner confirmed PIN sign-in, scoring, cancellation and successful phone-triggered Pi shutdown on home Wi-Fi. After powering the Pi back on and manually starting the app, the owner signed in with the same PIN, recovered the previous score and used Undo. Local tests also covered access checks, lost replies and display clearing.
 
@@ -152,10 +162,10 @@ The second command needs port 8080 free. It runs the real server twice with a di
 
 ## Roadmap
 
-- Home-network phone controls and automatic password-protected Wi-Fi fallback
-- Two independently identified Bluetooth scoring remotes
-- Automatic startup, recovery and safe shutdown
-- Printed QR codes, enclosure, portable power and court trials
+- Verify a cold boot outside home Wi-Fi range and resilience to network loss
+- Test the two remotes during rapid presses, sleep/wake, hotspot use and court play
+- Exercise crash recovery and controlled power interruption on backed-up test media
+- Verify portable runtime, enclosure, QR labels and outdoor visibility at court
 
 ## License
 

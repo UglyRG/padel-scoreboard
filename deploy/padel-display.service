@@ -1,0 +1,18 @@
+[Unit]
+Description=Padel native 64x32 display
+After=padel-scoreboard.service
+PartOf=padel-scoreboard.service
+BindsTo=padel-scoreboard.service
+ConditionPathExists=!/boot/firmware/PADEL.OFF
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=exec
+ExecCondition=/usr/bin/test -S /run/padel-scoreboard/panel.sock
+ExecStart=/usr/local/libexec/padel-native argyris /run/padel-scoreboard/panel.sock
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=4s
+LimitRTPRIO=99
+NoNewPrivileges=yes
